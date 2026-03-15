@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CYBER-HUNT 2077</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=VT323&display=swap');
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #050505;
+            color: #00ffcc;
+            font-family: 'Orbitron', sans-serif;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            cursor: crosshair;
+            overflow: hidden;
+            background: linear-gradient(180deg, #0a0a1a 0%, #050505 100%);
+        }
+
+        .grid-lines {
+            position: absolute;
+            inset: 0;
+            background-image: 
+                linear-gradient(rgba(0, 255, 204, 0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 204, 0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+        }
+
+        .scanline {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: rgba(0, 255, 204, 0.1);
+            opacity: 0.5;
+            top: 0;
+            animation: scanline 8s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes scanline {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+
+        .drone {
+            position: absolute;
+            width: 60px;
+            height: 40px;
+            pointer-events: auto;
+            transition: transform 0.1s;
+        }
+
+        .drone svg {
+            filter: drop-shadow(0 0 8px #ff00ff);
+        }
+
+        .explosion {
+            position: absolute;
+            pointer-events: none;
+            animation: explode 0.4s forwards;
+            color: #ff00ff;
+            font-family: 'VT323', monospace;
+            font-size: 24px;
+        }
+
+        @keyframes explode {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(3); opacity: 0; }
+        }
+
+        #ai-container {
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 300px;
+            height: 150px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: bottom 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        #ai-face {
+            width: 80px;
+            height: 80px;
+            background: #000;
+            border: 2px solid #00ffcc;
+            box-shadow: 0 0 15px rgba(0, 255, 204, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'VT323', monospace;
+            font-size: 40px;
+            margin-bottom: 10px;
+        }
+
+        #ai-speech {
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid #00ffcc;
+            padding: 5px 15px;
+            font-family: 'VT323', monospace;
+            font-size: 18px;
+            text-align: center;
+            min-height: 30px;
+            max-width: 280px;
+        }
+
+        .glitch-text {
+            animation: glitch 0.3s infinite;
+        }
+
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); }
+            40% { transform: translate(-2px, -2px); }
+            60% { transform: translate(2px, 2px); }
+            80% { transform: translate(2px, -2px); }
+            100% { transform: translate(0); }
+        }
+
+        #overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .neon-button {
+            border: 2px solid #ff00ff;
+            padding: 15px 40px;
+            color: #ff00ff;
+            background: transparent;
+            font-size: 24px;
+            cursor: pointer;
+            transition: 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .neon-button:hover {
+            background: #ff00ff;
+            color: #fff;
+            box-shadow: 0 0 20px #ff00ff;
+        }
+
+        #hud {
+            position: absolute;
+            top: 20px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-around;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        .hud-item {
+            font-size: 24px;
+            text-shadow: 0 0 10px #00ffcc;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div class="grid-lines"></div>
+    <div class="scanline"></div>
+
+    <div id="hud">
+        <div class="hud-item">TIME: <span id="timer-val">60</span>s</div>
+        <div class="hud-item">SCORE: <span id="score-val">0</span></div>
+    </div>
+
+    <div id="ai-container">
+        <div id="ai-face">^_^</div>
+        <div id="ai-speech">WAITING FOR INPUT...</div>
+    </div>
+
+    <div id="overlay">
+        <h1 class="text-6xl mb-8 font-bold text-[#ff00ff] drop-shadow-[0_0_15px_#ff00ff]">CYBER-HUNT</h1>
+        <p class="text-xl mb-8 text-[#00ffcc]">THE SYSTEM IS ACTIVE. DESTROY THE ROGUE DRONES.</p>
+        <button id="start-btn" class="neon-button">INITIALIZE</button>
+    </div>
+</div>
+
+<script>
+    const container = document.getElementById('game-container');
+    const scoreVal = document.getElementById('score-val');
+    const timerVal = document.getElementById('timer-val');
+    const aiContainer = document.getElementById('ai-container');
+    const aiFace = document.getElementById('ai-face');
+    const aiSpeech = document.getElementById('ai-speech');
+    const startBtn = document.getElementById('start-btn');
+    const overlay = document.getElementById('overlay');
+
+    let score = 0;
+    let timeLeft = 60;
+    let gameActive = false;
+    let spawnTimer;
+    let countdownTimer;
+
+    const phrases = {
+        hit: ["NICE SHOT. FOR A HUMAN.", "LUCKY CLICK.", "TARGET NEUTRALIZED.", "DELETED.", "CALCULATED."],
+        miss: ["ERROR: AIM NOT FOUND.", "ARE YOU EVEN TRYING?", "PATHETIC.", "Wasting power units...", "0% ACCURACY DETECTED."],
+        taunt: ["I COULD DO THIS IN 0.001ms.", "DO YOU NEED A TUTORIAL?", "MY NANOBOTS ARE LAUGHING.", "STILL HERE?"],
+        start: ["GOOD LUCK. YOU'LL NEED IT.", "SYSTEM ONLINE.", "LET'S SEE WHAT YOU'VE GOT."]
+    };
+
+    const faces = {
+        neutral: ["-_-", "O_o", "o_O"],
+        happy: ["^_^", ">_<", "0_0"],
+        angry: [">:(", "X_X", "x_x"],
+        laugh: [":D", "XD", "B)"]
+    };
+
+    function updateAI(type) {
+        const list = phrases[type];
+        const faceList = type === 'hit' ? faces.happy : (type === 'miss' ? faces.angry : faces.neutral);
+        
+        aiSpeech.innerText = list[Math.floor(Math.random() * list.length)];
+        aiFace.innerText = faceList[Math.floor(Math.random() * faceList.length)];
+        
+        // Popup effect
+        aiContainer.style.bottom = "20px";
+        setTimeout(() => {
+            if (gameActive) aiContainer.style.bottom = "-10px";
+        }, 2000);
+    }
+
+    function spawnDrone() {
+        if (!gameActive) return;
+
+        const drone = document.createElement('div');
+        drone.className = 'drone';
+        
+        // Random side
+        const side = Math.random() > 0.5 ? 'left' : 'right';
+        let x = side === 'left' ? -60 : window.innerWidth + 60;
+        let y = Math.random() * (window.innerHeight - 200) + 50;
+        
+        drone.style.left = x + 'px';
+        drone.style.top = y + 'px';
+        
+        drone.innerHTML = `
+            <svg viewBox="0 0 60 40" width="60" height="40">
+                <path d="M10,20 L50,20 M30,10 L30,30" stroke="#ff00ff" stroke-width="3" fill="none"/>
+                <circle cx="30" cy="20" r="8" fill="none" stroke="#00ffcc" stroke-width="2"/>
+                <rect x="5" y="15" width="10" height="10" fill="#ff00ff" />
+                <rect x="45" y="15" width="10" height="10" fill="#ff00ff" />
+            </svg>
+        `;
+
+        container.appendChild(drone);
+
+        const speed = (Math.random() * 3 + 2) + (score / 10); // Gets faster
+        const targetX = side === 'left' ? window.innerWidth + 100 : -100;
+        const startTime = Date.now();
+        const duration = (window.innerWidth / speed) * 10;
+
+        function animate() {
+            if (!drone.parentElement) return;
+            const elapsed = Date.now() - startTime;
+            const progress = elapsed / duration;
+
+            if (progress >= 1) {
+                if (drone.parentElement) {
+                    drone.remove();
+                    updateAI('miss');
+                }
+                return;
+            }
+
+            const currentX = x + (targetX - x) * progress;
+            // Add a little wavy sine motion
+            const currentY = y + Math.sin(progress * 10) * 30;
+            
+            drone.style.left = currentX + 'px';
+            drone.style.top = currentY + 'px';
+            drone.style.transform = `rotate(${Math.sin(progress * 20) * 10}deg)`;
+
+            requestAnimationFrame(animate);
+        }
+
+        drone.addEventListener('mousedown', (e) => {
+            e.stopPropagation();
+            score++;
+            scoreVal.innerText = score;
+            createExplosion(e.clientX, e.clientY);
+            drone.remove();
+            updateAI('hit');
+        });
+
+        requestAnimationFrame(animate);
+    }
+
+    function createExplosion(x, y) {
+        const exp = document.createElement('div');
+        exp.className = 'explosion';
+        exp.style.left = (x - 20) + 'px';
+        exp.style.top = (y - 20) + 'px';
+        exp.innerText = '{ERR_NULL}';
+        container.appendChild(exp);
+        
+        // Shake screen
+        container.style.transform = `translate(${Math.random()*10-5}px, ${Math.random()*10-5}px)`;
+        setTimeout(() => container.style.transform = 'translate(0,0)', 50);
+
+        setTimeout(() => exp.remove(), 400);
+    }
+
+    container.addEventListener('mousedown', (e) => {
+        if (!gameActive) return;
+        // If clicking background (miss)
+        if (e.target === container || e.target.classList.contains('grid-lines')) {
+            updateAI('miss');
+        }
+    });
+
+    function startGame() {
+        score = 0;
+        timeLeft = 60;
+        gameActive = true;
+        scoreVal.innerText = score;
+        timerVal.innerText = timeLeft;
+        overlay.style.display = 'none';
+
+        updateAI('start');
+
+        spawnTimer = setInterval(() => {
+            if (Math.random() > 0.3) spawnDrone();
+        }, 800);
+
+        countdownTimer = setInterval(() => {
+            timeLeft--;
+            timerVal.innerText = timeLeft;
+            if (timeLeft <= 0) endGame();
+            if (timeLeft % 10 === 0) updateAI('taunt');
+        }, 1000);
+    }
+
+    function endGame() {
+        gameActive = false;
+        clearInterval(spawnTimer);
+        clearInterval(countdownTimer);
+        
+        document.querySelectorAll('.drone').forEach(d => d.remove());
+        
+        overlay.style.display = 'flex';
+        overlay.querySelector('h1').innerText = "SESSION TERMINATED";
+        overlay.querySelector('p').innerHTML = `FINAL SCORE: ${score}<br>${getEndMessage()}`;
+        startBtn.innerText = "REBOOT SYSTEM";
+    }
+
+    function getEndMessage() {
+        if (score > 50) return "IMPRESSIVE... FOR A CARBON-BASED LIFEFORM.";
+        if (score > 20) return "AVERAGE PERFORMANCE. WE CAN DO BETTER.";
+        return "ARE YOU RUNNING ON AN 8086 PROCESSOR? TERRIBLE.";
+    }
+
+    startBtn.addEventListener('click', startGame);
+
+</script>
+
+</body>
+</html>
